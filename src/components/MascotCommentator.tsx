@@ -10,7 +10,8 @@ export type MascotMood =
   | 'ANNOYED'
   | 'NEUTRAL'
   | 'SAD'
-  | 'SCARED';
+  | 'SCARED'
+  | 'SMUG';
 
 type CommentCategory =
   | 'click'
@@ -334,6 +335,36 @@ const MOOD_LINES: Record<MascotMood, Record<CommentCategory, string[]>> = {
       'Resizing cannot shake Sterling off—use the secret word HOOT or the gold latch!',
     ],
   },
+  SMUG: {
+    click: [
+      'Clicking elsewhere will not make those red form errors vanish, pal.',
+      'Oh, ignoring the form now? Fix that input and watch me smile.',
+    ],
+    scrollBottom: [
+      'Scrolling away from a validation roast? Smooth move, still wrong.',
+      'Nothing at the footer will fix that form field for you.',
+    ],
+    input: [
+      'Let us see if that typing actually passes my clipboard this time.',
+      'Fixing the typos at last? Go on, impress the owl.',
+    ],
+    hoverImage: [
+      'Admiring the tables? Fix your pass details first so you can play them.',
+      'Beautiful felt, shame about that form entry waiting down below.',
+    ],
+    copy: [
+      'Copy-pasting an actual working email format? Smart choice.',
+      'Go ahead, copy that—just do not paste another typo.',
+    ],
+    dblclick: [
+      'Double-clicking cannot force invalid input past pit security.',
+      'Two clicks, still the same typo waiting in the form.',
+    ],
+    resize: [
+      'Making the window wider will not make that email address valid.',
+      'Resizing the ballroom? Neat trick—now fix the form.',
+    ],
+  },
 };
 
 const TRAPPED_WHISPERS = [
@@ -356,6 +387,9 @@ const MOOD_ENTRY_LINES: Record<Exclude<MascotMood, 'HAPPY'>, string[]> = {
   SAD: ['Just saw the rating average dip under three stars. Pass the tissues, please.'],
   SCARED: [
     'MAYDAY! Apex Jackpot kidnapped me! (psst... type HOOT or click the glinting gold latch on my cage!)',
+  ],
+  SMUG: [
+    'Oh, interesting form submission. Allow me to adjust my monocle and judge every character.',
   ],
 };
 
@@ -528,6 +562,10 @@ export function MascotCommentator({
         return;
       }
       if (custom.detail?.mood) {
+        if (recoveryTimerRef.current !== null) {
+          window.clearTimeout(recoveryTimerRef.current);
+          recoveryTimerRef.current = null;
+        }
         setMood(custom.detail.mood);
         if (
           custom.detail.mood === 'ANNOYED' ||
@@ -554,6 +592,7 @@ export function MascotCommentator({
       if (target.closest('[data-runaway-btn="true"]')) return;
       if (target.closest('[data-mascot-self="true"]')) return;
       if (target.closest('[data-rescue-latch="true"]')) return;
+      if (target.closest('[data-roast-form-submit="true"]')) return;
       if (target.closest('button, a')) {
         if (!trappedRef.current && moodRef.current === 'BORED') {
           setMood('HAPPY');
@@ -568,6 +607,9 @@ export function MascotCommentator({
       resetIdleTimer();
       const target = e.target as HTMLElement | null;
       if (!target) return;
+      if (target.closest('[data-roast-form="true"]') && moodRef.current === 'SMUG') {
+        return;
+      }
       if (
         target.tagName === 'INPUT' ||
         target.tagName === 'TEXTAREA' ||
@@ -693,6 +735,13 @@ export function MascotCommentator({
       showBubble('Still glaring at you, high roller. Stop poking the owl.', true);
       return;
     }
+    if (mood === 'SMUG') {
+      showBubble(
+        'Do not poke me—fix the form error first and earn back your dignity.',
+        true
+      );
+      return;
+    }
     if (mood === 'MISSED YOU') {
       showBubble('So glad you came back. Grab a seat at Blackjack!', true);
       return;
@@ -726,7 +775,9 @@ export function MascotCommentator({
             className={`relative max-w-[250px] sm:max-w-[300px] rounded-xl px-4 py-2.5 shadow-2xl backdrop-blur-md border ${
               trapped
                 ? 'border-[#F87171]/70 bg-[#1B0F14]/96'
-                : 'border-[#D4A843]/50 bg-[#131A17]/96'
+                : effectiveMood === 'SMUG'
+                  ? 'border-[#C084FC]/70 bg-[#191324]/96'
+                  : 'border-[#D4A843]/50 bg-[#131A17]/96'
             }`}
           >
             {trapped && (
@@ -740,7 +791,9 @@ export function MascotCommentator({
               className={`absolute -right-1.5 bottom-3 h-3 w-3 rotate-45 border-r border-t ${
                 trapped
                   ? 'border-[#F87171]/70 bg-[#1B0F14]'
-                  : 'border-[#D4A843]/50 bg-[#131A17]'
+                  : effectiveMood === 'SMUG'
+                    ? 'border-[#C084FC]/70 bg-[#191324]'
+                    : 'border-[#D4A843]/50 bg-[#131A17]'
               }`}
             />
           </motion.div>

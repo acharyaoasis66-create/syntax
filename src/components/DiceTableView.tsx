@@ -1,5 +1,6 @@
 import {AnimatePresence, motion} from 'motion/react';
 import {useState} from 'react';
+import {ApiRequestError, rollCrimsonDice} from '../services/casinoApi';
 import type {DiceBetType, DiceRoundResult, GameTable, PlayerProfile} from '../types/casino';
 import {playChipClick, playLossTone, playWinChime} from '../utils/sound';
 import {AnimatedNumber} from './AnimatedNumber';
@@ -158,22 +159,12 @@ export function DiceTableView({
     playChipClick();
 
     try {
-      const res = await fetch('/api/games/dice/roll', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          playerId: player.id,
-          tableId: table.id,
-          betType,
-          amount,
-        }),
+      const data = await rollCrimsonDice({
+        playerId: player.id,
+        tableId: table.id,
+        betType,
+        amount,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setRolling(false);
-        setError(data.error || 'Could not roll dice.');
-        return;
-      }
 
       setResult(data.result);
       setRollCount((c) => c + 1);
@@ -183,9 +174,9 @@ export function DiceTableView({
         if (data.result.won) playWinChime();
         else playLossTone();
       }, 620);
-    } catch {
+    } catch (err) {
       setRolling(false);
-      setError('Network error rolling dice.');
+      setError(err instanceof ApiRequestError ? err.message : 'Could not roll dice.');
     }
   };
 

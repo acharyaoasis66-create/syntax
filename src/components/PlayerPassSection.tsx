@@ -1,5 +1,13 @@
 import {useState} from 'react';
+import {
+  ApiRequestError,
+  requestPlayerRebuy,
+  resumePlayer,
+  signupPlayer,
+} from '../services/casinoApi';
 import type {GameTable, PlayerProfile} from '../types/casino';
+import {playLossTone, playWinChime} from '../utils/sound';
+import {triggerMascotLine} from './MascotCommentator';
 import {RunawayButton} from './RunawayButton';
 
 const HOUSES = [
@@ -11,6 +19,103 @@ const HOUSES = [
   'Law & Policy',
   'Campus Guest',
 ];
+
+function getTodayLocalIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+type SignupFieldKey = 'name' | 'handle' | 'email' | 'openingStake' | 'festDate';
+
+interface ValidationResult {
+  errors: Partial<Record<SignupFieldKey, string>>;
+  firstMessage: string | null;
+}
+
+function validateSignupValues(values: {
+  name: string;
+  handle: string;
+  email: string;
+  openingStake: string;
+  festDate: string;
+}): ValidationResult {
+  const errors: Partial<Record<SignupFieldKey, string>> = {};
+  const trimmedName = values.name.trim();
+  const trimmedHandle = values.handle.trim();
+  const handleNoAt = trimmedHandle.replace(/^@+/, '');
+  const trimmedEmail = values.email.trim();
+  const stakeRaw = values.openingStake.trim();
+  const todayIso = getTodayLocalIso();
+
+  // 1. Display Name: empty + too short + too long
+  if (!trimmedName) {
+    errors.name =
+      'Ghosting the VIP list? An empty Display Name gets zero chips—type a name like Jordan Lee.';
+  } else if (trimmedName.length < 2) {
+    errors.name =
+      "A 1-letter Display Name? Bold minimalism, politely denied. Enter at least 2 characters like 'Jo'.";
+  } else if (trimmedName.length > 40) {
+    errors.name =
+      'Whoa, that Display Name reads like a syllabus. Trim it down to 40 characters or fewer.';
+  }
+
+  // 2. Campus Handle: empty + length + format
+  if (!trimmedHandle) {
+    errors.handle =
+      'Trying to sneak onto the leaderboard nameless? Add a Campus Handle like jordan_cs26.';
+  } else if (handleNoAt.length < 2) {
+    errors.handle =
+      'A handle shorter than a coin toss? Give us at least 2 characters like jj26.';
+  } else if (handleNoAt.length > 24) {
+    errors.handle =
+      'That handle overflows our clay chips. Keep it to 24 characters or fewer.';
+  } else if (!/^[a-z0-9_]+$/i.test(handleNoAt)) {
+    errors.handle =
+      'Mystery punctuation scares the dealer. Stick to letters, numbers, or underscores like jordan_cs26.';
+  }
+
+  // 3. Campus Email: empty + email format
+  if (!trimmedEmail) {
+    errors.email =
+      'Blank email? Owls do not deliver fest passes by telepathy. Enter name@campus.edu.';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+    errors.email =
+      "That's not an email, that's a cry for help. Try a real format like jordan@campus.edu.";
+  }
+
+  // 4. Opening Stake: empty + number out of range (10-500)
+  const stakeNum = Number(stakeRaw);
+  if (!stakeRaw || Number.isNaN(stakeNum)) {
+    errors.openingStake =
+      'Blank opening stake? Even play-money felt needs a number. Pick a stake from 10 to 500 chips.';
+  } else if (!Number.isInteger(stakeNum) || stakeNum < 10 || stakeNum > 500) {
+    errors.openingStake = `${stakeRaw} chips is wildly out of bounds for table entry. Pick a whole number between 10 and 500.`;
+  }
+
+  // 5. Fest Table Date: empty + date in the past
+  if (!values.festDate) {
+    errors.festDate =
+      'No fest date picked? Select today or an upcoming date so we reserve your chair.';
+  } else if (values.festDate < todayIso) {
+    errors.festDate = `Booking a casino seat in yesterday? My time machine is parked—pick ${todayIso} or a future date.`;
+  }
+
+  const orderedKeys: SignupFieldKey[] = [
+    'name',
+    'handle',
+    'email',
+    'openingStake',
+    'festDate',
+  ];
+  const firstKey = orderedKeys.find((k) => Boolean(errors[k]));
+  return {
+    errors,
+    firstMessage: firstKey ? errors[firstKey] ?? null : null,
+  };
+}
 
 interface PlayerPassSectionProps {
   player: PlayerProfile | null;
@@ -34,31 +139,91 @@ export function PlayerPassSection({
   const [mode, setMode] = useState<'signup' | 'resume'>('signup');
   const [name, setName] = useState('');
   const [handle, setHandle] = useState('');
+  const [email, setEmail] = useState('');
+  const [openingStake, setOpeningStake] = useState('50');
+  const [festDate, setFestDate] = useState(() => getTodayLocalIso());
   const [house, setHouse] = useState(HOUSES[0]);
   const [resumeHandle, setResumeHandle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<SignupFieldKey, string>>>(
+    {}
+  );
+  const [submittedWithErrors, setSubmittedWithErrors] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const recheckLiveSignup = (nextValues: {
+    name: string;
+    handle: string;
+    email: string;
+    openingStake: string;
+    festDate: string;
+  }) => {
+    if (!submittedWithErrors) return;
+    const prevFirst = error;
+    const result = validateSignupValues(nextValues);
+    setFieldErrors(result.errors);
+    setError(result.firstMessage);
+    if (result.firstMessage) {
+      if (result.firstMessage !== prevFirst) {
+        triggerMascotLine(result.firstMessage, true, 'SMUG');
+      }
+    } else {
+      setSubmittedWithErrors(false);
+      triggerMascotLine(
+        'Look at that clean form! Hit submit to claim your 2,500 fest chips.',
+        true,
+        'HAPPY'
+      );
+    }
+  };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validation = validateSignupValues({
+      name,
+      handle,
+      email,
+      openingStake,
+      festDate,
+    });
+
+    if (validation.firstMessage) {
+      setSubmittedWithErrors(true);
+      setFieldErrors(validation.errors);
+      setError(validation.firstMessage);
+      playLossTone();
+      triggerMascotLine(validation.firstMessage, true, 'SMUG');
+      return;
+    }
+
+    setSubmittedWithErrors(false);
+    setFieldErrors({});
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch('/api/players/signup', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({name, handle, house}),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Could not register player pass.');
-        return;
-      }
-      onSignedIn(data.player);
+      const createdPlayer = await signupPlayer({name, handle, house});
+      playWinChime();
+      triggerMascotLine(
+        `Flawless paperwork, ${createdPlayer.name}! Every field passed inspection—welcome to the floor with 2,500 play chips!`,
+        true,
+        'HAPPY'
+      );
+      onSignedIn(createdPlayer);
       setName('');
       setHandle('');
-    } catch {
-      setError('Network error while creating your fest pass.');
+      setEmail('');
+      setOpeningStake('50');
+      setFestDate(getTodayLocalIso());
+    } catch (err) {
+      const msg =
+        err instanceof ApiRequestError
+          ? err.status === 409
+            ? `Copycat alert! Someone already claimed @${handle.trim().replace(/^@+/, '').toLowerCase()}. Pick a fresh handle or switch to Resume Existing Pass.`
+            : err.message
+          : 'Could not register player pass. Double-check your details and try again.';
+      setError(msg);
+      playLossTone();
+      triggerMascotLine(msg, true, 'SMUG');
     } finally {
       setBusy(false);
     }
@@ -66,23 +231,46 @@ export function PlayerPassSection({
 
   const handleResume = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanResume = resumeHandle.trim().replace(/^@+/, '');
+    if (!cleanResume) {
+      const msg =
+        'Searching the vault for empty air? Type your registered Campus Handle like maya_ee26.';
+      setError(msg);
+      playLossTone();
+      triggerMascotLine(msg, true, 'SMUG');
+      return;
+    }
+    if (!/^[a-z0-9_]{2,24}$/i.test(cleanResume)) {
+      const msg =
+        'That handle looks scrambled—use 2–24 letters, numbers, or underscores like maya_ee26.';
+      setError(msg);
+      playLossTone();
+      triggerMascotLine(msg, true, 'SMUG');
+      return;
+    }
+
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch('/api/players/resume', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({handle: resumeHandle}),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Pass not found.');
-        return;
-      }
-      onSignedIn(data.player);
+      const foundPlayer = await resumePlayer(resumeHandle);
+      playWinChime();
+      triggerMascotLine(
+        `Welcome back, ${foundPlayer.name}! Your pass and ${foundPlayer.chips.toLocaleString()} chips are ready.`,
+        true,
+        'HAPPY'
+      );
+      onSignedIn(foundPlayer);
       setResumeHandle('');
-    } catch {
-      setError('Network error while locating your fest pass.');
+    } catch (err) {
+      const msg =
+        err instanceof ApiRequestError
+          ? err.status === 404
+            ? `Checked every felt table—nobody named @${cleanResume} holds a pass here. Check the spelling or sign up fresh!`
+            : err.message
+          : 'Could not locate your fest pass.';
+      setError(msg);
+      playLossTone();
+      triggerMascotLine(msg, true, 'SMUG');
     } finally {
       setBusy(false);
     }
@@ -93,17 +281,12 @@ export function PlayerPassSection({
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch(`/api/players/${player.id}/rebuy`, {
-        method: 'POST',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Unable to issue rebuy.');
-        return;
-      }
-      onPlayerUpdated(data.player);
-    } catch {
-      setError('Network error requesting rebuy.');
+      const updatedPlayer = await requestPlayerRebuy(player.id);
+      onPlayerUpdated(updatedPlayer);
+    } catch (err) {
+      setError(
+        err instanceof ApiRequestError ? err.message : 'Unable to issue rebuy.'
+      );
     } finally {
       setBusy(false);
     }
@@ -232,8 +415,8 @@ export function PlayerPassSection({
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#C7C3B8]">
             Create a campus player pass in seconds to take open seats at Blackjack, European
-            Roulette, or Crimson Dice. Every chip is play-only and tracks directly onto the live
-            Union Royale leaderboard.
+            Roulette, or Crimson Dice. Watch out—Barnaby inspects every field and roasts any
+            sloppy entries before issuing chips.
           </p>
           <dl className="mt-6 grid grid-cols-2 gap-6 border-t border-white/10 pt-5">
             <div>
@@ -258,6 +441,8 @@ export function PlayerPassSection({
               onClick={() => {
                 setMode('signup');
                 setError(null);
+                setFieldErrors({});
+                setSubmittedWithErrors(false);
               }}
               className={`min-h-[36px] rounded-md px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 mode === 'signup'
@@ -272,6 +457,8 @@ export function PlayerPassSection({
               onClick={() => {
                 setMode('resume');
                 setError(null);
+                setFieldErrors({});
+                setSubmittedWithErrors(false);
               }}
               className={`min-h-[36px] rounded-md px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 mode === 'resume'
@@ -284,7 +471,12 @@ export function PlayerPassSection({
           </div>
 
           {mode === 'signup' ? (
-            <form onSubmit={handleSignup} className="space-y-4">
+            <form
+              onSubmit={handleSignup}
+              noValidate
+              data-roast-form="true"
+              className="space-y-4"
+            >
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label
@@ -296,13 +488,19 @@ export function PlayerPassSection({
                   <input
                     id="player-name"
                     type="text"
-                    required
-                    minLength={2}
-                    maxLength={40}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setName(next);
+                      recheckLiveSignup({name: next, handle, email, openingStake, festDate});
+                    }}
                     placeholder="Jordan Lee"
-                    className="mt-1.5 w-full rounded-md border border-white/15 bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#6B7280] focus:border-[#D4A843] focus:outline-none"
+                    aria-invalid={Boolean(fieldErrors.name)}
+                    className={`mt-1.5 w-full rounded-md border bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#6B7280] focus:outline-none ${
+                      fieldErrors.name
+                        ? 'border-[#C084FC] focus:border-[#C084FC]'
+                        : 'border-white/15 focus:border-[#D4A843]'
+                    }`}
                   />
                 </div>
                 <div>
@@ -315,42 +513,133 @@ export function PlayerPassSection({
                   <input
                     id="player-handle"
                     type="text"
-                    required
-                    minLength={2}
-                    maxLength={24}
                     value={handle}
-                    onChange={(e) => setHandle(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setHandle(next);
+                      recheckLiveSignup({name, handle: next, email, openingStake, festDate});
+                    }}
                     placeholder="jordan_cs26"
-                    className="mt-1.5 w-full rounded-md border border-white/15 bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#6B7280] focus:border-[#D4A843] focus:outline-none"
+                    aria-invalid={Boolean(fieldErrors.handle)}
+                    className={`mt-1.5 w-full rounded-md border bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#6B7280] focus:outline-none ${
+                      fieldErrors.handle
+                        ? 'border-[#C084FC] focus:border-[#C084FC]'
+                        : 'border-white/15 focus:border-[#D4A843]'
+                    }`}
                   />
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="player-house"
-                  className="block text-xs font-medium text-[#C7C3B8]"
-                >
-                  Department or Campus House
-                </label>
-                <select
-                  id="player-house"
-                  value={house}
-                  onChange={(e) => setHouse(e.target.value)}
-                  className="mt-1.5 w-full rounded-md border border-white/15 bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] focus:border-[#D4A843] focus:outline-none"
-                >
-                  {HOUSES.map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="player-email"
+                    className="block text-xs font-medium text-[#C7C3B8]"
+                  >
+                    Campus Email
+                  </label>
+                  <input
+                    id="player-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setEmail(next);
+                      recheckLiveSignup({name, handle, email: next, openingStake, festDate});
+                    }}
+                    placeholder="jordan@campus.edu"
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    className={`mt-1.5 w-full rounded-md border bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#6B7280] focus:outline-none ${
+                      fieldErrors.email
+                        ? 'border-[#C084FC] focus:border-[#C084FC]'
+                        : 'border-white/15 focus:border-[#D4A843]'
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="player-house"
+                    className="block text-xs font-medium text-[#C7C3B8]"
+                  >
+                    Department or Campus House
+                  </label>
+                  <select
+                    id="player-house"
+                    value={house}
+                    onChange={(e) => setHouse(e.target.value)}
+                    className="mt-1.5 w-full rounded-md border border-white/15 bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] focus:border-[#D4A843] focus:outline-none"
+                  >
+                    {HOUSES.map((h) => (
+                      <option key={h} value={h}>
+                        {h}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="player-stake"
+                    className="block text-xs font-medium text-[#C7C3B8]"
+                  >
+                    Opening Table Stake (10–500 Chips)
+                  </label>
+                  <input
+                    id="player-stake"
+                    type="number"
+                    value={openingStake}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setOpeningStake(next);
+                      recheckLiveSignup({name, handle, email, openingStake: next, festDate});
+                    }}
+                    placeholder="50"
+                    aria-invalid={Boolean(fieldErrors.openingStake)}
+                    className={`mt-1.5 w-full rounded-md border bg-[#0B0F0E] px-3.5 py-2.5 font-mono-tabular text-sm text-[#F4F1EA] placeholder:text-[#6B7280] focus:outline-none ${
+                      fieldErrors.openingStake
+                        ? 'border-[#C084FC] focus:border-[#C084FC]'
+                        : 'border-white/15 focus:border-[#D4A843]'
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="player-date"
+                    className="block text-xs font-medium text-[#C7C3B8]"
+                  >
+                    Fest Table Night Date
+                  </label>
+                  <input
+                    id="player-date"
+                    type="date"
+                    value={festDate}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setFestDate(next);
+                      recheckLiveSignup({name, handle, email, openingStake, festDate: next});
+                    }}
+                    aria-invalid={Boolean(fieldErrors.festDate)}
+                    className={`mt-1.5 w-full rounded-md border bg-[#0B0F0E] px-3.5 py-2.5 font-mono-tabular text-sm text-[#F4F1EA] focus:outline-none ${
+                      fieldErrors.festDate
+                        ? 'border-[#C084FC] focus:border-[#C084FC]'
+                        : 'border-white/15 focus:border-[#D4A843]'
+                    }`}
+                  />
+                </div>
               </div>
 
               {error && (
-                <p role="alert" className="text-xs text-[#EF4444]">
+                <div
+                  role="alert"
+                  className="rounded-lg border border-[#C084FC]/45 bg-[#1B1328] px-3.5 py-2.5 text-xs leading-relaxed text-[#E9D5FF]"
+                >
+                  <span className="font-mono-tabular font-semibold text-[#C084FC]">
+                    BARNABY&apos;S ROAST:{' '}
+                  </span>
                   {error}
-                </p>
+                </div>
               )}
 
               <div className="pt-1">
@@ -366,7 +655,12 @@ export function PlayerPassSection({
               </div>
             </form>
           ) : (
-            <form onSubmit={handleResume} className="space-y-4">
+            <form
+              onSubmit={handleResume}
+              noValidate
+              data-roast-form="true"
+              className="space-y-4"
+            >
               <div>
                 <label
                   htmlFor="resume-handle"
@@ -377,22 +671,31 @@ export function PlayerPassSection({
                 <input
                   id="resume-handle"
                   type="text"
-                  required
                   value={resumeHandle}
-                  onChange={(e) => setResumeHandle(e.target.value)}
+                  onChange={(e) => {
+                    setResumeHandle(e.target.value);
+                    if (error) setError(null);
+                  }}
                   placeholder="maya_ee26"
                   className="mt-1.5 w-full rounded-md border border-white/15 bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#6B7280] focus:border-[#D4A843] focus:outline-none"
                 />
               </div>
 
               {error && (
-                <p role="alert" className="text-xs text-[#EF4444]">
+                <div
+                  role="alert"
+                  className="rounded-lg border border-[#C084FC]/45 bg-[#1B1328] px-3.5 py-2.5 text-xs leading-relaxed text-[#E9D5FF]"
+                >
+                  <span className="font-mono-tabular font-semibold text-[#C084FC]">
+                    BARNABY&apos;S ROAST:{' '}
+                  </span>
                   {error}
-                </p>
+                </div>
               )}
 
               <button
                 type="submit"
+                data-roast-form-submit="true"
                 disabled={busy}
                 className="min-h-[44px] w-full rounded-md bg-[#D4A843] px-5 py-2.5 text-sm font-semibold text-[#0B0F0E] hover:bg-[#E2BA5B] disabled:opacity-50 transition-colors cursor-pointer"
               >

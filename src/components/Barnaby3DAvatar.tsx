@@ -9,6 +9,7 @@ export type BarnabyMood =
   | 'NEUTRAL'
   | 'SAD'
   | 'SCARED'
+  | 'SMUG'
   | 'CONFIDENT'
   | 'NERVOUS'
   | 'PANICKING';
@@ -59,6 +60,12 @@ export const BARNABY_MOOD_META: Record<
     tiltX: -14,
     tiltY: 8,
   },
+  SMUG: {
+    label: 'SMUG',
+    colorClass: 'text-[#C084FC]',
+    tiltX: 7,
+    tiltY: -16,
+  },
   CONFIDENT: {
     label: 'CONFIDENT',
     colorClass: 'text-[#34D399]',
@@ -83,15 +90,25 @@ interface Barnaby3DAvatarProps {
   mood: BarnabyMood;
   era?: EraMode;
   ceoOutfit?: boolean;
+  bouncerOutfit?: boolean;
   size?: 'sm' | 'lg';
   hitFlash?: boolean;
 }
 
-function PixelBarnaby1999({mood, ceoOutfit}: {mood: BarnabyMood; ceoOutfit: boolean}) {
+function PixelBarnaby1999({
+  mood,
+  ceoOutfit,
+  bouncerOutfit,
+}: {
+  mood: BarnabyMood;
+  ceoOutfit: boolean;
+  bouncerOutfit: boolean;
+}) {
   const isAngry = mood === 'ANNOYED' || mood === 'PANICKING';
   const isBored = mood === 'BORED';
   const isSad = mood === 'SAD';
   const isScared = mood === 'SCARED';
+  const isSmug = mood === 'SMUG';
   return (
     <svg
       viewBox="0 0 16 16"
@@ -116,13 +133,25 @@ function PixelBarnaby1999({mood, ceoOutfit}: {mood: BarnabyMood; ceoOutfit: bool
       {/* Head & Body */}
       <rect x="3" y="2" width="10" height="8" fill="#8B5A2B" />
       <rect x="2" y="4" width="12" height="6" fill="#A06B38" />
-      <rect x="3" y="10" width="10" height="5" fill={ceoOutfit ? '#333333' : '#008000'} />
+      <rect
+        x="3"
+        y="10"
+        width="10"
+        height="5"
+        fill={bouncerOutfit ? '#111111' : ceoOutfit ? '#333333' : '#008000'}
+      />
       {/* Eyes */}
       <rect x="4" y={isScared ? 3 : 4} width="3" height={isScared ? 4 : 3} fill="#FFFFFF" />
       <rect x="9" y={isScared ? 3 : 4} width="3" height={isScared ? 4 : 3} fill="#FFFFFF" />
       {isBored && (
         <>
           <rect x="4" y="4" width="3" height="1" fill="#5A3A1B" />
+          <rect x="9" y="4" width="3" height="1" fill="#5A3A1B" />
+        </>
+      )}
+      {isSmug && (
+        <>
+          <rect x="4" y="3" width="3" height="1" fill="#FF00FF" />
           <rect x="9" y="4" width="3" height="1" fill="#5A3A1B" />
         </>
       )}
@@ -139,12 +168,24 @@ function PixelBarnaby1999({mood, ceoOutfit}: {mood: BarnabyMood; ceoOutfit: bool
           <rect x="4" y="7" width="1" height="2" fill="#00FFFF" />
         </>
       )}
-      <rect x="5" y="5" width="1" height="1" fill="#000000" />
-      <rect x="10" y="5" width="1" height="1" fill="#000000" />
-      {/* Pixel Yellow Monocle */}
-      <rect x="9" y="3" width="4" height="1" fill="#FFFF00" />
-      <rect x="9" y="7" width="4" height="1" fill="#FFFF00" />
-      <rect x="12" y="4" width="1" height="3" fill="#FFFF00" />
+      <rect x={isSmug ? 4 : 5} y="5" width="1" height="1" fill="#000000" />
+      <rect x={isSmug ? 9 : 10} y="5" width="1" height="1" fill="#000000" />
+      {bouncerOutfit ? (
+        <>
+          <rect x="3" y="4" width="5" height="3" fill="#000000" />
+          <rect x="8" y="4" width="5" height="3" fill="#000000" />
+          <rect x="7" y="4" width="2" height="1" fill="#C0C0C0" />
+          <rect x="4" y="5" width="1" height="1" fill="#FFFFFF" />
+          <rect x="10" y="5" width="1" height="1" fill="#FFFFFF" />
+        </>
+      ) : (
+        <>
+          {/* Pixel Yellow Monocle */}
+          <rect x="9" y="3" width="4" height="1" fill="#FFFF00" />
+          <rect x="9" y="7" width="4" height="1" fill="#FFFF00" />
+          <rect x="12" y="4" width="1" height="3" fill="#FFFF00" />
+        </>
+      )}
       {/* Beak */}
       <rect x="7" y="7" width="2" height="2" fill="#FFFF00" />
       {/* Bowtie */}
@@ -159,6 +200,7 @@ export function Barnaby3DAvatar({
   mood,
   era = 'now',
   ceoOutfit = false,
+  bouncerOutfit = false,
   size = 'sm',
   hitFlash = false,
 }: Barnaby3DAvatarProps) {
@@ -168,6 +210,7 @@ export function Barnaby3DAvatar({
   const isNeutral = mood === 'NEUTRAL';
   const isSad = mood === 'SAD';
   const isScared = mood === 'SCARED';
+  const isSmug = mood === 'SMUG';
   const isHappy = mood === 'HAPPY' || mood === 'CONFIDENT';
   const isNervous = mood === 'NERVOUS';
   const isPanicking = mood === 'PANICKING';
@@ -182,15 +225,17 @@ export function Barnaby3DAvatar({
       ? 'radial-gradient(circle at 50% 30%, rgba(96,165,250,0.45), rgba(255,255,255,0.2) 72%)'
       : isAnnoyed || isPanicking || isScared
         ? 'radial-gradient(circle at 50% 35%, rgba(239,68,68,0.42), rgba(19,26,23,0.1) 72%)'
-        : isSad
-          ? 'radial-gradient(circle at 50% 35%, rgba(96,165,250,0.34), rgba(19,26,23,0.1) 72%)'
-          : isMissed || ceoOutfit
-            ? 'radial-gradient(circle at 50% 35%, rgba(229,185,82,0.4), rgba(19,26,23,0.1) 72%)'
-            : isNeutral || isNervous
-              ? 'radial-gradient(circle at 50% 35%, rgba(245,158,11,0.3), rgba(19,26,23,0.1) 72%)'
-              : isBored
-                ? 'radial-gradient(circle at 50% 35%, rgba(148,163,184,0.22), rgba(19,26,23,0.1) 72%)'
-                : 'radial-gradient(circle at 50% 35%, rgba(52,211,153,0.3), rgba(19,26,23,0.1) 72%)';
+        : isSmug
+          ? 'radial-gradient(circle at 50% 35%, rgba(192,132,252,0.38), rgba(19,26,23,0.1) 72%)'
+          : isSad
+            ? 'radial-gradient(circle at 50% 35%, rgba(96,165,250,0.34), rgba(19,26,23,0.1) 72%)'
+            : isMissed || ceoOutfit
+              ? 'radial-gradient(circle at 50% 35%, rgba(229,185,82,0.4), rgba(19,26,23,0.1) 72%)'
+              : isNeutral || isNervous
+                ? 'radial-gradient(circle at 50% 35%, rgba(245,158,11,0.3), rgba(19,26,23,0.1) 72%)'
+                : isBored
+                  ? 'radial-gradient(circle at 50% 35%, rgba(148,163,184,0.22), rgba(19,26,23,0.1) 72%)'
+                  : 'radial-gradient(circle at 50% 35%, rgba(52,211,153,0.3), rgba(19,26,23,0.1) 72%)';
 
   const dims = size === 'lg' ? 'h-24 w-24' : 'h-14 w-14 sm:h-16 sm:w-16';
 
@@ -262,7 +307,11 @@ export function Barnaby3DAvatar({
               className="h-full w-full border-2 border-outset border-white bg-[#000080] p-0.5"
               style={{transform: 'translateZ(4px)'}}
             >
-              <PixelBarnaby1999 mood={mood} ceoOutfit={ceoOutfit} />
+              <PixelBarnaby1999
+                mood={mood}
+                ceoOutfit={ceoOutfit}
+                bouncerOutfit={bouncerOutfit}
+              />
             </div>
           ) : (
             <svg
@@ -415,6 +464,12 @@ export function Barnaby3DAvatar({
                   <circle cx="57" cy="36" r="3.6" fill="rgba(229,185,82,0.38)" />
                 </>
               )}
+              {isSmug && (
+                <>
+                  <circle cx="23" cy="36" r="3.5" fill="rgba(192,132,252,0.32)" />
+                  <circle cx="57" cy="36" r="3.5" fill="rgba(192,132,252,0.32)" />
+                </>
+              )}
 
               {/* Eyes */}
               <circle cx="30" cy="31" r={isPanicking || isScared ? 8.6 : 7.5} fill={is2077 ? '#ECFEFF' : '#FAF8F5'} />
@@ -422,13 +477,13 @@ export function Barnaby3DAvatar({
 
               {/* Pupils (2077 cyborg right eye glows magenta) */}
               <circle
-                cx={isBored ? 32.5 : isNervous ? 32 : 30.8}
+                cx={isBored ? 32.5 : isNervous ? 32 : isSmug ? 27.6 : 30.8}
                 cy={isBored || isSad ? 32.5 : isPanicking || isScared ? 31.5 : 31.2}
                 r={isScared ? 1.7 : isPanicking ? 2 : isMissed ? 3.8 : 3.1}
                 fill={is2077 ? '#0891B2' : '#141414'}
               />
               <circle
-                cx={isBored ? 52.5 : isNervous ? 52 : 49.2}
+                cx={isBored ? 52.5 : isNervous ? 52 : isSmug ? 47.2 : 49.2}
                 cy={isBored || isSad ? 32.5 : isPanicking || isScared ? 31.5 : 31.2}
                 r={isScared ? 1.7 : isPanicking ? 2 : isMissed ? 3.8 : 3.1}
                 fill={is2077 ? '#D946EF' : '#141414'}
@@ -441,6 +496,12 @@ export function Barnaby3DAvatar({
                 <>
                   <path d="M22 28 L38 28 L38 31 L22 31 Z" fill={is2077 ? '#155E75' : '#3B2F2F'} />
                   <path d="M42 28 L58 28 L58 31 L42 31 Z" fill={is2077 ? '#155E75' : '#3B2F2F'} />
+                </>
+              )}
+              {isSmug && (
+                <>
+                  <path d="M22 22 Q29 16 37 22" fill="none" stroke="#181212" strokeWidth="2.4" strokeLinecap="round" />
+                  <path d="M42 25 L58 27 L58 29.5 L42 28 Z" fill={is2077 ? '#155E75' : '#3B2F2F'} />
                 </>
               )}
               {isNeutral && (
@@ -480,8 +541,41 @@ export function Barnaby3DAvatar({
                 </>
               )}
 
-              {/* Monocle or 2077 Cyber Visor */}
-              {is2077 ? (
+              {/* Monocle, Bouncer Shades, or 2077 Cyber Visor */}
+              {bouncerOutfit ? (
+                <g>
+                  <rect
+                    x="19"
+                    y="25"
+                    width="18"
+                    height="11"
+                    rx="3"
+                    fill="rgba(9, 13, 18, 0.9)"
+                    stroke={is2077 ? '#22D3EE' : '#D4A843'}
+                    strokeWidth="1.6"
+                  />
+                  <rect
+                    x="43"
+                    y="25"
+                    width="18"
+                    height="11"
+                    rx="3"
+                    fill="rgba(9, 13, 18, 0.9)"
+                    stroke={is2077 ? '#22D3EE' : '#D4A843'}
+                    strokeWidth="1.6"
+                  />
+                  <line
+                    x1="37"
+                    y1="29"
+                    x2="43"
+                    y2="29"
+                    stroke={is2077 ? '#22D3EE' : '#D4A843'}
+                    strokeWidth="2"
+                  />
+                  <line x1="22" y1="28" x2="27" y2="33" stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeLinecap="round" />
+                  <line x1="46" y1="28" x2="51" y2="33" stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeLinecap="round" />
+                </g>
+              ) : is2077 ? (
                 <rect
                   x="41"
                   y="24"
@@ -512,6 +606,9 @@ export function Barnaby3DAvatar({
               {isHappy && (
                 <path d="M35 42 Q40 46 45 42" fill="none" stroke="#FAF8F5" strokeWidth="1.8" strokeLinecap="round" />
               )}
+              {isSmug && (
+                <path d="M34.5 43.5 Q42 45.5 47 40" fill="none" stroke="#E9D5FF" strokeWidth="2" strokeLinecap="round" />
+              )}
               {isMissed && <ellipse cx="40" cy="43.5" rx="2.8" ry="2.2" fill="#FAF8F5" />}
               {isScared && (
                 <ellipse cx="40" cy="44" rx="3.8" ry="3.1" fill="#181212" stroke="#FCA5A5" strokeWidth="1.4" />
@@ -529,13 +626,42 @@ export function Barnaby3DAvatar({
               {/* Bowtie */}
               <polygon
                 points="40,50 30,46 30,54"
-                fill={is2077 ? '#22D3EE' : is2010 ? '#38BDF8' : ceoOutfit ? '#D4A843' : '#10B981'}
+                fill={
+                  is2077
+                    ? '#22D3EE'
+                    : is2010
+                      ? '#38BDF8'
+                      : bouncerOutfit || ceoOutfit
+                        ? '#D4A843'
+                        : '#10B981'
+                }
               />
               <polygon
                 points="40,50 50,46 50,54"
-                fill={is2077 ? '#22D3EE' : is2010 ? '#38BDF8' : ceoOutfit ? '#D4A843' : '#10B981'}
+                fill={
+                  is2077
+                    ? '#22D3EE'
+                    : is2010
+                      ? '#38BDF8'
+                      : bouncerOutfit || ceoOutfit
+                        ? '#D4A843'
+                        : '#10B981'
+                }
               />
               <circle cx="40" cy="50" r="2.6" fill={is2077 ? '#D946EF' : '#FAF8F5'} />
+
+              {/* Security Shield Badge when on Bouncer duty */}
+              {bouncerOutfit && (
+                <g>
+                  <polygon
+                    points="26,56 32,56 32,62 29,65 26,62"
+                    fill="#E5B952"
+                    stroke="#FAF8F5"
+                    strokeWidth="0.8"
+                  />
+                  <circle cx="29" cy="59.5" r="1.2" fill="#0B0F0E" />
+                </g>
+              )}
 
               {/* Optional CEO Crown */}
               {ceoOutfit && (
@@ -601,6 +727,17 @@ export function Barnaby3DAvatar({
               className="absolute -top-2 -right-1 font-mono-tabular text-xs font-bold text-[#F87171] drop-shadow"
             >
               !!
+            </motion.div>
+          )}
+          {isSmug && (
+            <motion.div
+              aria-hidden="true"
+              animate={{rotate: [0, 15, -15, 0], scale: [0.95, 1.2, 0.95]}}
+              transition={{repeat: Infinity, duration: 1.5, ease: 'easeInOut'}}
+              style={{transform: 'translateZ(18px)'}}
+              className="absolute -top-2 -right-1 text-sm font-bold text-[#C084FC] drop-shadow"
+            >
+              ✦
             </motion.div>
           )}
           {isNeutral && (

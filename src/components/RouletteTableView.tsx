@@ -1,5 +1,6 @@
 import {AnimatePresence, motion} from 'motion/react';
 import {useState} from 'react';
+import {ApiRequestError, spinRouletteWheel} from '../services/casinoApi';
 import type {
   GameTable,
   PlayerProfile,
@@ -93,17 +94,11 @@ export function RouletteTableView({
     playChipClick();
 
     try {
-      const res = await fetch('/api/games/roulette/spin', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({playerId: player.id, tableId: table.id, bets}),
+      const data = await spinRouletteWheel({
+        playerId: player.id,
+        tableId: table.id,
+        bets,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setSpinning(false);
-        setError(data.error || 'Could not spin wheel.');
-        return;
-      }
 
       setTimeout(() => {
         setSpinning(false);
@@ -118,9 +113,9 @@ export function RouletteTableView({
         if (data.result.netDelta > 0) playWinChime();
         else if (data.result.netDelta < 0) playLossTone();
       }, 950);
-    } catch {
+    } catch (err) {
       setSpinning(false);
-      setError('Network error spinning wheel.');
+      setError(err instanceof ApiRequestError ? err.message : 'Could not spin wheel.');
     }
   };
 

@@ -3,6 +3,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AnimatedNumber} from './components/AnimatedNumber';
 import {Barnaby3DAvatar} from './components/Barnaby3DAvatar';
 import {BlackjackTableView} from './components/BlackjackTableView';
+import {BouncerGate} from './components/BouncerGate';
 import {CasinoVault3D} from './components/CasinoVault3D';
 import {DiceTableView} from './components/DiceTableView';
 import {FeedbackLedgerSection} from './components/FeedbackLedgerSection';
@@ -20,6 +21,14 @@ import {RunawayButton} from './components/RunawayButton';
 import {TableCard} from './components/TableCard';
 import {TakeoverBanner} from './components/TakeoverBanner';
 import {Tilt3DCard} from './components/Tilt3DCard';
+import {
+  ApiRequestError,
+  fetchFloorSnapshot,
+  fetchPlayerById,
+  isUsingLocalFallback,
+  subscribeLocalFloor,
+  toggleTableSeat,
+} from './services/casinoApi';
 import type {EraMode, FloorSnapshot, GameTable, PlayerProfile} from './types/casino';
 import {getSoundMuted, playLossTone, playWinChime, setSoundMuted} from './utils/sound';
 
@@ -56,6 +65,7 @@ export default function App() {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [runawayAttempts, setRunawayAttempts] = useState(0);
   const [showdownOpen, setShowdownOpen] = useState(false);
+  const [bouncerCleared, setBouncerCleared] = useState(false);
   const [takeoverPhase, setTakeoverPhase] = useState<TakeoverPhase>('idle');
   const takeoverPhaseRef = useRef<TakeoverPhase>('idle');
   const rescueTimerRef = useRef<number | null>(null);
@@ -81,45 +91,57 @@ export default function App() {
 
   const loadFloor = useCallback(async () => {
     try {
-      const res = await fetch('/api/floor');
-      if (res.ok) {
-        const data = (await res.json()) as FloorSnapshot;
-        setFloor(data);
-      }
+      const data = await fetchFloorSnapshot();
+      setFloor(data);
     } catch (err) {
       console.error('Failed to fetch casino floor:', err);
     }
   }, []);
 
   useEffect(() => {
-    loadFloor();
+    let cancelled = false;
+    let evtSource: EventSource | null = null;
+    const unsubscribeLocal = subscribeLocalFloor((snapshot) => {
+      if (!cancelled) setFloor(snapshot);
+    });
 
-    const savedId = window.localStorage.getItem(STORAGE_PLAYER_ID);
-    if (savedId) {
-      fetch(`/api/players/${savedId}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.player) setPlayer(data.player);
-          else window.localStorage.removeItem(STORAGE_PLAYER_ID);
-        })
-        .catch(() => {});
-    }
+    (async () => {
+      await loadFloor();
+      if (cancelled) return;
 
-    const evtSource = new EventSource('/api/stream');
-    evtSource.onmessage = (event) => {
-      try {
-        const snapshot = JSON.parse(event.data) as FloorSnapshot;
-        setFloor(snapshot);
-      } catch {
-        // ignore heartbeat parse
+      const savedId = window.localStorage.getItem(STORAGE_PLAYER_ID);
+      if (savedId) {
+        try {
+          const found = await fetchPlayerById(savedId);
+          if (!cancelled) {
+            if (found) setPlayer(found);
+            else window.localStorage.removeItem(STORAGE_PLAYER_ID);
+          }
+        } catch {
+          // ignore transient restore error
+        }
       }
-    };
-    evtSource.onerror = () => {
-      // EventSource reconnects automatically
-    };
+
+      if (!cancelled && !isUsingLocalFallback()) {
+        evtSource = new EventSource('/api/stream');
+        evtSource.onmessage = (event) => {
+          try {
+            const snapshot = JSON.parse(event.data) as FloorSnapshot;
+            setFloor(snapshot);
+          } catch {
+            // ignore heartbeat parse
+          }
+        };
+        evtSource.onerror = () => {
+          // EventSource reconnects automatically when backend is running
+        };
+      }
+    })();
 
     return () => {
-      evtSource.close();
+      cancelled = true;
+      unsubscribeLocal();
+      evtSource?.close();
     };
   }, [loadFloor]);
 
@@ -161,7 +183,19 @@ export default function App() {
   }, [takeoverPhase]);
 
   useEffect(() => {
-    // Trigger Hostile Takeover once between 30 and 60 seconds after page load
+    if (!bouncerCleared) {
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = '';
+      };
+    }
+    document.body.style.overflow = '';
+    return undefined;
+  }, [bouncerCleared]);
+
+  useEffect(() => {
+    if (!bouncerCleared) return;
+    // Trigger Hostile Takeover once between 30 and 60 seconds after entering the casino floor
     const delayMs = 34_000 + Math.floor(Math.random() * 14_000);
     let settledTimer: number | null = null;
     const strikeTimer = window.setTimeout(() => {
@@ -178,6 +212,13 @@ export default function App() {
       if (rescueTimerRef.current !== null) window.clearTimeout(rescueTimerRef.current);
       document.body.classList.remove('takeover-breaking', 'takeover-reversing');
     };
+  }, [bouncerCleared]);
+
+  const handleBouncerUnlock = useCallback((welcomeLine: string) => {
+    setBouncerCleared(true);
+    window.setTimeout(() => {
+      triggerMascotLine(welcomeLine, true, 'HAPPY');
+    }, 120);
   }, []);
 
   const handleRescue = useCallback(() => {
@@ -279,16 +320,7 @@ export default function App() {
     setSeatBusyId(table.id);
     setBannerNotice(null);
     try {
-      const res = await fetch(`/api/tables/${table.id}/seat`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({playerId: player.id, action}),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setBannerNotice(data.error || 'Could not update table seat.');
-        return;
-      }
+      const data = await toggleTableSeat(table.id, player.id, action);
       setPlayer(data.player);
       setFloor(data.floor);
       setBannerNotice(
@@ -296,8 +328,12 @@ export default function App() {
           ? `Seat reserved at ${table.name}.`
           : `Vacated your seat at ${table.name}.`
       );
-    } catch {
-      setBannerNotice('Network error updating seat availability.');
+    } catch (err) {
+      setBannerNotice(
+        err instanceof ApiRequestError
+          ? err.message
+          : 'Could not update seat availability.'
+      );
     } finally {
       setSeatBusyId(null);
     }
@@ -952,12 +988,24 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <MascotCommentator
-        era={era}
-        ceoOutfit={interviewRecord.ceoOutfitEnabled}
-        trapped={takeoverPhase === 'breaking' || takeoverPhase === 'taken'}
-        onRescue={handleRescue}
-      />
+      <AnimatePresence>
+        {!bouncerCleared && (
+          <BouncerGate
+            era={era}
+            ceoOutfit={interviewRecord.ceoOutfitEnabled}
+            onUnlock={handleBouncerUnlock}
+          />
+        )}
+      </AnimatePresence>
+
+      {bouncerCleared && (
+        <MascotCommentator
+          era={era}
+          ceoOutfit={interviewRecord.ceoOutfitEnabled}
+          trapped={takeoverPhase === 'breaking' || takeoverPhase === 'taken'}
+          onRescue={handleRescue}
+        />
+      )}
     </div>
     </MotionConfig>
   );

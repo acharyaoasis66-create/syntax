@@ -1,5 +1,10 @@
 import {AnimatePresence, motion} from 'motion/react';
 import {useState} from 'react';
+import {
+  ApiRequestError,
+  dealBlackjackHand,
+  performBlackjackAction,
+} from '../services/casinoApi';
 import type {BlackjackRoundState, GameTable, PlayerProfile, PlayingCard} from '../types/casino';
 import {playCardDeal, playChipClick, playLossTone, playWinChime} from '../utils/sound';
 import {AnimatedNumber} from './AnimatedNumber';
@@ -90,23 +95,18 @@ export function BlackjackTableView({
     setBusy(true);
     playCardDeal();
     try {
-      const res = await fetch('/api/games/blackjack/deal', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({playerId: player.id, tableId: table.id, bet}),
+      const data = await dealBlackjackHand({
+        playerId: player.id,
+        tableId: table.id,
+        bet,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Could not deal hand.');
-        return;
-      }
       setHandSerial((s) => s + 1);
       setRound(data.round);
       onPlayerUpdated(data.player);
       if (data.round.status === 'player_blackjack') playWinChime();
       else if (data.round.status === 'dealer_win') playLossTone();
-    } catch {
-      setError('Network error dealing hand.');
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : 'Could not deal hand.');
     } finally {
       setBusy(false);
     }
@@ -118,16 +118,10 @@ export function BlackjackTableView({
     setBusy(true);
     playCardDeal();
     try {
-      const res = await fetch('/api/games/blackjack/action', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({playerId: player.id, action}),
+      const data = await performBlackjackAction({
+        playerId: player.id,
+        action,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Action failed.');
-        return;
-      }
       setRound(data.round);
       onPlayerUpdated(data.player);
       if (data.round.status === 'player_win' || data.round.status === 'player_blackjack') {
@@ -135,8 +129,8 @@ export function BlackjackTableView({
       } else if (data.round.status === 'dealer_win' || data.round.status === 'bust') {
         playLossTone();
       }
-    } catch {
-      setError('Network error executing move.');
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : 'Action failed.');
     } finally {
       setBusy(false);
     }
