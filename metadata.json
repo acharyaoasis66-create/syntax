@@ -1,0 +1,6 @@
+{
+  "name": "Union Royale — Fest Casino Night",
+  "description": "Play-money college fest casino night platform featuring live table availability, simple game rules, chip sign-up, interactive Blackjack, Roulette, and Crimson Dice tables, and a live chip leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

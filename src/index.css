@@ -1,0 +1,512 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #0b0f0e;
+    color: #f4f1ea;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.felt-surface {
+  background-color: #0f3828;
+  background-image:
+    radial-gradient(ellipse at 50% 25%, rgba(25, 92, 65, 0.55) 0%, rgba(12, 42, 30, 0.92) 70%, rgba(8, 28, 20, 1) 100%);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =========================================================
+   ERA 1999: GeoCities / Windows 98 / Comic Sans & Tiled BG
+   ========================================================= */
+@keyframes marquee1999 {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+@keyframes blink1999 {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.2; }
+}
+
+body.era-1999 {
+  font-family: "Comic Sans MS", "Times New Roman", Times, serif !important;
+  background-color: #000066 !important;
+  background-image:
+    radial-gradient(#ffff00 1px, transparent 1px),
+    radial-gradient(#00ffff 1px, #000066 1px) !important;
+  background-size: 32px 32px !important;
+  background-position: 0 0, 16px 16px !important;
+  color: #000000 !important;
+}
+
+body.era-1999 #top {
+  background: transparent !important;
+}
+
+body.era-1999 h1,
+body.era-1999 h2,
+body.era-1999 h3,
+body.era-1999 h4,
+body.era-1999 .font-display {
+  font-family: "Comic Sans MS", "Times New Roman", serif !important;
+  letter-spacing: 0 !important;
+}
+
+body.era-1999 header {
+  background: #c0c0c0 !important;
+  border-bottom: 3px outset #ffffff !important;
+  backdrop-filter: none !important;
+}
+
+body.era-1999 header a,
+body.era-1999 header nav a {
+  color: #0000ee !important;
+  text-decoration: underline !important;
+}
+
+body.era-1999 section,
+body.era-1999 article,
+body.era-1999 aside,
+body.era-1999 footer,
+body.era-1999 dl {
+  border-radius: 0 !important;
+}
+
+body.era-1999 article,
+body.era-1999 aside,
+body.era-1999 dl,
+body.era-1999 #rules,
+body.era-1999 #pass > div,
+body.era-1999 #showdown > div,
+body.era-1999 #feedback .feedback-panel,
+body.era-1999 #leaderboard .overflow-hidden,
+body.era-1999 footer {
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border: 3px outset #ffffff !important;
+  box-shadow: none !important;
+}
+
+body.era-1999 #rules .rule-card {
+  background: #e4e4e4 !important;
+  color: #000000 !important;
+  border: 2px inset #ffffff !important;
+  border-radius: 0 !important;
+}
+
+body.era-1999 #rules .text-\[\#D4A843\] {
+  color: #000080 !important;
+  font-weight: 700 !important;
+}
+
+body.era-1999 #pass .bg-\[\#0B0F0E\],
+body.era-1999 #tables .bg-\[\#131A17\],
+body.era-1999 #showdown .bg-\[\#0B0F0E\]\/55 {
+  background: #d4d4d4 !important;
+  border: 2px inset #ffffff !important;
+  border-radius: 0 !important;
+}
+
+body.era-1999 article *,
+body.era-1999 aside *,
+body.era-1999 dl *,
+body.era-1999 #rules *,
+body.era-1999 #pass *,
+body.era-1999 #showdown *,
+body.era-1999 #feedback .feedback-panel *,
+body.era-1999 #leaderboard table *,
+body.era-1999 footer * {
+  color: #000000 !important;
+  border-color: #808080 !important;
+}
+
+body.era-1999 h1 {
+  color: #ffff00 !important;
+  text-shadow: 2px 2px 0 #000000;
+}
+
+body.era-1999 #tables h2,
+body.era-1999 #vault-3d h2,
+body.era-1999 #feedback h2,
+body.era-1999 #leaderboard h2 {
+  color: #ffff00 !important;
+  text-shadow: 2px 2px 0 #000000;
+}
+
+body.era-1999 #tables > div > div > p,
+body.era-1999 #vault-3d > div:first-child > div > p,
+body.era-1999 #vault-3d > div:first-child > p,
+body.era-1999 #feedback > div > div > p,
+body.era-1999 #leaderboard > div > div > p,
+body.era-1999 section:first-of-type > div > div > p {
+  color: #00ffff !important;
+}
+
+body.era-1999 button,
+body.era-1999 a[href^="#"] {
+  border-radius: 0 !important;
+}
+
+body.era-1999 main button,
+body.era-1999 header button {
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border: 2px outset #ffffff !important;
+  box-shadow: none !important;
+}
+
+body.era-1999 main button:active {
+  border-style: inset !important;
+}
+
+body.era-1999 input:not([type="range"]),
+body.era-1999 select {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 2px inset #808080 !important;
+  border-radius: 0 !important;
+}
+
+body.era-1999 .era-1999-marquee-track {
+  animation: marquee1999 16s linear infinite;
+}
+
+body.era-1999 .era-1999-blink {
+  animation: blink1999 1s steps(2, start) infinite;
+}
+
+/* =========================================================
+   ERA 2010: Web 2.0 Glossy Gradients, Drop Shadows, Aero
+   ========================================================= */
+body.era-2010 {
+  background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 35%, #e2e8f0 100%) !important;
+  color: #0f172a !important;
+}
+
+body.era-2010 #top {
+  background: transparent !important;
+  color: #0f172a !important;
+}
+
+body.era-2010 header {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+body.era-2010 header a,
+body.era-2010 header nav a {
+  color: #1e293b !important;
+}
+
+body.era-2010 h1,
+body.era-2010 h2,
+body.era-2010 h3,
+body.era-2010 h4 {
+  color: #0f172a !important;
+}
+
+body.era-2010 main p,
+body.era-2010 main dt,
+body.era-2010 main label,
+body.era-2010 footer {
+  color: #334155 !important;
+}
+
+body.era-2010 article,
+body.era-2010 aside,
+body.era-2010 dl,
+body.era-2010 #rules,
+body.era-2010 #pass > div,
+body.era-2010 #showdown > div,
+body.era-2010 #feedback .feedback-panel,
+body.era-2010 #leaderboard .overflow-hidden,
+body.era-2010 footer {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  color: #0f172a !important;
+}
+
+body.era-2010 #rules .rule-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+body.era-2010 #pass .bg-\[\#0B0F0E\],
+body.era-2010 #tables .bg-\[\#131A17\],
+body.era-2010 #showdown .bg-\[\#0B0F0E\]\/55 {
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%) !important;
+  border-color: #cbd5e1 !important;
+}
+
+body.era-2010 article *,
+body.era-2010 aside *,
+body.era-2010 #rules *,
+body.era-2010 #pass *,
+body.era-2010 #showdown *,
+body.era-2010 #feedback .feedback-panel *,
+body.era-2010 #leaderboard table * {
+  color: #1e293b !important;
+}
+
+body.era-2010 .text-\[\#D4A843\],
+body.era-2010 #rules .text-\[\#D4A843\] {
+  color: #1d4ed8 !important;
+}
+
+body.era-2010 #rules h3 {
+  color: #0f172a !important;
+}
+
+body.era-2010 #rules p {
+  color: #334155 !important;
+}
+
+body.era-2010 .text-\[\#34D399\] {
+  color: #047857 !important;
+}
+
+body.era-2010 .text-\[\#EF4444\] {
+  color: #b91c1c !important;
+}
+
+body.era-2010 article .bg-\[\#101613\] {
+  background: #e2e8f0 !important;
+}
+
+body.era-2010 button[class*="bg-[#D4A843]"],
+body.era-2010 button[class*="bg-[#2563EB]"],
+body.era-2010 a[class*="bg-[#D4A843]"] {
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 50%, #1d4ed8 51%, #3b82f6 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #1d4ed8 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+
+body.era-2010 input:not([type="range"]),
+body.era-2010 select {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #94a3b8 !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* =========================================================
+   ERA 2077: Dark Neon Cyberdeck, Glowing Borders, Orbitron
+   ========================================================= */
+body.era-2077 {
+  font-family: "Orbitron", "JetBrains Mono", sans-serif !important;
+  background-color: #05030e !important;
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(217, 70, 239, 0.06) 1px, transparent 1px) !important;
+  background-size: 40px 40px !important;
+  color: #e0f2fe !important;
+}
+
+body.era-2077 #top {
+  background: transparent !important;
+}
+
+body.era-2077 h1,
+body.era-2077 h2,
+body.era-2077 h3,
+body.era-2077 h4,
+body.era-2077 .font-display {
+  font-family: "Orbitron", sans-serif !important;
+  text-shadow: 0 0 14px rgba(34, 211, 238, 0.38);
+}
+
+body.era-2077 header {
+  background: rgba(5, 3, 14, 0.92) !important;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.45) !important;
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.16) !important;
+}
+
+body.era-2077 article,
+body.era-2077 aside,
+body.era-2077 dl,
+body.era-2077 #rules .rule-card,
+body.era-2077 #pass > div,
+body.era-2077 #showdown > div,
+body.era-2077 #feedback .feedback-panel,
+body.era-2077 #leaderboard .overflow-hidden {
+  background: rgba(11, 8, 28, 0.88) !important;
+  border: 1px solid rgba(34, 211, 238, 0.4) !important;
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.12), inset 0 0 14px rgba(217, 70, 239, 0.08) !important;
+}
+
+body.era-2077 button[class*="bg-[#D4A843]"],
+body.era-2077 button[class*="bg-[#2563EB]"],
+body.era-2077 a[class*="bg-[#D4A843]"] {
+  background: linear-gradient(90deg, #06b6d4 0%, #d946ef 100%) !important;
+  color: #05030e !important;
+  border: 1px solid #67e8f9 !important;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.45) !important;
+}
+
+body.era-2077 input:not([type="range"]),
+body.era-2077 select {
+  background: #070516 !important;
+  color: #67e8f9 !important;
+  border: 1px solid rgba(34, 211, 238, 0.45) !important;
+}
+
+/* =========================================================
+   HOSTILE TAKEOVER: Breaking & Reverse Rescue Animations
+   ========================================================= */
+@keyframes tkBreakHeader {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  10% { transform: translate3d(-8px, 2px, 0) rotate(-0.6deg); }
+  20% { transform: translate3d(7px, -2px, 0) rotate(0.7deg); }
+  32% { transform: translate3d(-5px, 4px, 0) rotate(-1deg); }
+  60% { transform: translate3d(4px, 8px, 0) rotate(-1.6deg); }
+  100% { transform: translate3d(-4px, 10px, 0) rotate(-1.5deg); }
+}
+
+@keyframes tkBreakHero {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); filter: brightness(1); }
+  12% { transform: translate3d(9px, 0, 0) rotate(0.8deg); }
+  24% { transform: translate3d(-9px, 4px, 0) rotate(-1.2deg); }
+  45% { transform: translate3d(-10px, 12px, 0) rotate(-2.2deg); filter: brightness(0.92); }
+  100% { transform: translate3d(-14px, 20px, 0) rotate(-2.4deg); filter: brightness(0.86); }
+}
+
+@keyframes tkBreakStrip {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  15% { transform: translate3d(-6px, 3px, 0) rotate(0.9deg); }
+  30% { transform: translate3d(8px, 8px, 0) rotate(1.9deg); }
+  70% { transform: translate3d(14px, 22px, 0) rotate(3deg); }
+  100% { transform: translate3d(16px, 28px, 0) rotate(3.1deg); }
+}
+
+@keyframes tkBreakTables {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  14% { transform: translate3d(-7px, 2px, 0) rotate(-0.7deg); }
+  28% { transform: translate3d(7px, 8px, 0) rotate(0.9deg); }
+  65% { transform: translate3d(-14px, 20px, 0) rotate(-1.8deg); opacity: 0.94; }
+  100% { transform: translate3d(-16px, 26px, 0) rotate(-2deg); opacity: 0.9; }
+}
+
+@keyframes tkBreakRules {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  16% { transform: translate3d(6px, 4px, 0) rotate(0.8deg); }
+  36% { transform: translate3d(-6px, 12px, 0) rotate(1.6deg); }
+  100% { transform: translate3d(12px, 34px, 0) rotate(2.4deg); }
+}
+
+@keyframes tkBreakBoard {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  18% { transform: translate3d(-8px, 4px, 0) rotate(-0.8deg); }
+  40% { transform: translate3d(8px, 14px, 0) rotate(-1.9deg); }
+  100% { transform: translate3d(-14px, 42px, 0) rotate(-2.7deg); }
+}
+
+body.takeover-breaking,
+body.takeover-reversing {
+  overflow-x: hidden;
+}
+
+body.takeover-breaking .takeover-target-header {
+  animation: tkBreakHeader 4.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: left center;
+}
+
+body.takeover-breaking .takeover-target-hero {
+  animation: tkBreakHero 4.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  transform-origin: center top;
+}
+
+body.takeover-breaking .takeover-target-strip {
+  animation: tkBreakStrip 4.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+  transform-origin: right center;
+}
+
+body.takeover-breaking .takeover-target-tables {
+  animation: tkBreakTables 4.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+  transform-origin: center top;
+}
+
+body.takeover-breaking .takeover-target-rules {
+  animation: tkBreakRules 5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards;
+  transform-origin: left top;
+}
+
+body.takeover-breaking .takeover-target-leaderboard {
+  animation: tkBreakBoard 5s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+  transform-origin: center top;
+}
+
+body.takeover-reversing .takeover-target-header {
+  animation: tkBreakHeader 2.1s cubic-bezier(0.16, 1, 0.3, 1) reverse forwards;
+  transform-origin: left center;
+}
+
+body.takeover-reversing .takeover-target-hero {
+  animation: tkBreakHero 2.1s cubic-bezier(0.16, 1, 0.3, 1) reverse forwards;
+  transform-origin: center top;
+}
+
+body.takeover-reversing .takeover-target-strip {
+  animation: tkBreakStrip 2.1s cubic-bezier(0.16, 1, 0.3, 1) reverse forwards;
+  transform-origin: right center;
+}
+
+body.takeover-reversing .takeover-target-tables {
+  animation: tkBreakTables 2.1s cubic-bezier(0.16, 1, 0.3, 1) reverse forwards;
+  transform-origin: center top;
+}
+
+body.takeover-reversing .takeover-target-rules {
+  animation: tkBreakRules 2.1s cubic-bezier(0.16, 1, 0.3, 1) reverse forwards;
+  transform-origin: left top;
+}
+
+body.takeover-reversing .takeover-target-leaderboard {
+  animation: tkBreakBoard 2.1s cubic-bezier(0.16, 1, 0.3, 1) reverse forwards;
+  transform-origin: center top;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
